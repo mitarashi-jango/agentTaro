@@ -1,0 +1,41 @@
+name: Phase 0 Guardrails
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with: {version: "0.12.5", python-version: "3.12", enable-cache: true}
+      - run: uv sync --locked --all-groups
+      - run: uv build
+      - run: uv run ruff format --check src tools tests
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run python -m tools.check_architecture
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with: {version: "0.12.5", python-version: "3.12", enable-cache: true}
+      - run: uv sync --locked --all-groups
+      - run: uv run pytest --cov --cov-report=term-missing
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with: {version: "0.12.5", python-version: "3.12", enable-cache: true}
+      - run: uv sync --locked --all-groups
+      - run: uv run python -m tools.check_secrets
+      - name: Detect secrets without disclosing values
+        run: |
+          git ls-files -z | xargs -0 uv run detect-secrets scan --exclude-files '(^|/)uv\.lock$' > /tmp/detect-secrets.json
+          test "$(jq '[.results[] | length] | add // 0' /tmp/detect-secrets.json)" -eq 0
+      - run: uv run pip-audit

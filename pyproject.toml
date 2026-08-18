@@ -1,0 +1,47 @@
+[project]
+name = "taro-agent-os"
+version = "0.0.0"
+description = "A policy-governed Agent OS with explicit authority boundaries"
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+dependencies = ["fastapi>=0.116.0,<1", "pydantic>=2.11.0,<3"]
+
+[dependency-groups]
+dev = [
+  "detect-secrets>=1.5.0,<2",
+  "httpx>=0.28.0,<1",
+  "mypy>=1.17.0,<2",
+  "pip-audit>=2.9.0,<3",
+  "pre-commit>=4.3.0,<5",
+  "pytest>=9.0.3,<10",
+  "pytest-cov>=6.2.0,<8",
+  "ruff>=0.12.0,<1",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.0,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "taro"
+
+[tool.pytest.ini_options]
+addopts = "--strict-config --strict-markers -q"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tools", "tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["taro", "tools"]
